@@ -1,0 +1,88 @@
+{{- if .Values.config.adminBootstrap.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "cl.fullname" . }}-bootstrap-admin
+  labels:
+    {{- include "cl.labels" . | nindent 4 }}
+    app.kubernetes.io/component: bootstrap-admin
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": {{ .Values.config.adminBootstrap.hookDeletePolicy | quote }}
+    "helm.sh/hook-weight": "10"
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        {{- include "cl.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: bootstrap-admin
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: bootstrap-admin
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              echo "[bootstrap-admin] ensuring superuser + token..."
+              python manage.py bootstrap_admin
+              echo "[bootstrap-admin] done"
+          env:
+            - name: DB_WAIT_TIMEOUT
+              value: {{ .Values.migrations.dbWaitTimeout | quote }}
+            - name: DJANGO_SETTINGS_MODULE
+              value: {{ .Values.config.django.settingsModule | quote }}
+            - name: DJANGO_DEBUG
+              value: {{ .Values.config.django.debug | quote }}
+            - name: DJANGO_ALLOWED_HOSTS
+              value: {{ .Values.config.django.allowedHosts | quote }}
+            - name: DJANGO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cl.fullname" . }}-env
+                  key: DJANGO_SECRET_KEY
+            - name: POSTGRES_HOST
+              value: {{ include "cl.postgresHost" . | quote }}
+            - name: POSTGRES_PORT
+              value: {{ .Values.config.postgres.port | quote }}
+            - name: POSTGRES_DB
+              value: {{ .Values.config.postgres.db | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.config.postgres.user | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cl.fullname" . }}-env
+                  key: POSTGRES_PASSWORD
+            - name: CELERY_BROKER_URL
+              value: "redis://{{ include "cl.redisHost" . }}:{{ .Values.config.redis.port }}/0"
+            - name: CELERY_RESULT_BACKEND
+              value: "redis://{{ include "cl.redisHost" . }}:{{ .Values.config.redis.port }}/0"
+            - name: BOOTSTRAP_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cl.fullname" . }}-env
+                  key: BOOTSTRAP_ADMIN_USERNAME
+            - name: BOOTSTRAP_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cl.fullname" . }}-env
+                  key: BOOTSTRAP_ADMIN_EMAIL
+            - name: BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cl.fullname" . }}-env
+                  key: BOOTSTRAP_ADMIN_PASSWORD
+            - name: BOOTSTRAP_ADMIN_FORCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cl.fullname" . }}-env
+                  key: BOOTSTRAP_ADMIN_FORCE_PASSWORD
+            - name: BOOTSTRAP_ADMIN_PRINT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cl.fullname" . }}-env
+                  key: BOOTSTRAP_ADMIN_PRINT_TOKEN
+{{- end }}

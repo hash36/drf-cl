@@ -1,0 +1,89 @@
+image:
+  repository: cl
+  tag: latest
+  pullPolicy: IfNotPresent
+
+migrations:
+  enabled: true
+  hookDeletePolicy: before-hook-creation,hook-succeeded
+  runInDeployments: false
+  # Seconds to wait for Postgres to become reachable before failing the migration Job.
+  dbWaitTimeout: "120"
+
+web:
+  replicaCount: 1
+
+worker:
+  replicaCount: 1
+
+beat:
+  # Keep this at 1 to avoid double-scheduling periodic tasks.
+  replicaCount: 1
+
+service:
+  type: ClusterIP
+  port: 8000
+
+config:
+  django:
+    settingsModule: config.settings.production
+    debug: "0"
+    secretKey: change-me
+    allowedHosts: "*"
+
+  # Optional: bootstrap a superuser + DRF token via a Helm hook Job.
+  # Enable for local clusters only; do NOT print tokens in real environments.
+  adminBootstrap:
+    enabled: false
+    username: admin
+    email: ""
+    password: change-me
+    # If "1", reset password on each run. Default keeps existing password.
+    forcePassword: "0"
+    printToken: "0"
+    # Hook delete policy for the bootstrap Job. Keeping the Job makes it easier
+    # to read the token from logs in local clusters.
+    hookDeletePolicy: before-hook-creation
+
+  postgres:
+    db: cl
+    user: cl
+    password: cl
+    port: "5432"
+
+  redis:
+    port: "6379"
+
+# Optional overrides if you don't use the bundled dependency charts.
+# If empty, defaults assume Bitnami dependency naming.
+externalServices:
+  postgresHost: ""
+  redisHost: ""
+
+redisStandalone:
+  enabled: true
+  image:
+    repository: redis
+    tag: 8.6.0-alpine
+    pullPolicy: IfNotPresent
+
+# Bitnami PostgreSQL chart values
+postgresql:
+  auth:
+    database: cl
+    username: cl
+    password: cl
+  primary:
+    persistence:
+      enabled: false
+
+# Optional Bitnami Redis dependency chart values (disabled by default).
+bitnamiRedis:
+  enabled: false
+  auth:
+    enabled: false
+  master:
+    persistence:
+      enabled: false
+  replica:
+    replicaCount: 0

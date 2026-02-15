@@ -1,0 +1,39 @@
+{{- if .Values.redisStandalone.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cl.fullname" . }}-redis
+  labels:
+    {{- include "cl.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "cl.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: redis
+  template:
+    metadata:
+      labels:
+        {{- include "cl.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: redis
+    spec:
+      containers:
+        - name: redis
+          image: "{{ .Values.redisStandalone.image.repository }}:{{ .Values.redisStandalone.image.tag }}"
+          imagePullPolicy: {{ .Values.redisStandalone.image.pullPolicy }}
+          ports:
+            - name: redis
+              containerPort: 6379
+          args: ["--appendonly", "yes"]
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 10
+            periodSeconds: 10
+{{- end }}

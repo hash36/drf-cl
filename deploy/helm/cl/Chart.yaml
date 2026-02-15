@@ -1,0 +1,16 @@
+apiVersion: v2
+name: cl
+description: CL assignment (Django + DRF + Celery) deployed to Kubernetes
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+
+dependencies:
+  - name: postgresql
+    repository: https://charts.bitnami.com/bitnami
+    version: ">=12.0.0 <20.0.0"
+  - name: redis
+    alias: bitnamiRedis
+    repository: https://charts.bitnami.com/bitnami
+    version: ">=17.0.0 <22.0.0"
+    condition: bitnamiRedis.enabled
